@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import re
 import signal
@@ -43,6 +44,7 @@ log = logging.getLogger(__name__)
 DEFAULT_NOISE_HOST = "hatch.metaaivm.com"
 BACKOFF_BASE_S = 2.0
 BACKOFF_MAX_S = 60.0
+_BACKOFF_CAP_FAILURES = math.ceil(math.log2(BACKOFF_MAX_S / BACKOFF_BASE_S))
 AUTH_BACKOFF_MIN_S = 15.0
 HEALTHY_SESSION_S = 30.0
 UNPAIRED_POLL_S = 30.0
@@ -59,7 +61,10 @@ class Backoff:
     floor: float = 0.0
 
     def next_delay(self) -> float:
-        delay = min(BACKOFF_BASE_S * (2 ** self.failures), BACKOFF_MAX_S)
+        if self.failures >= _BACKOFF_CAP_FAILURES:
+            delay = BACKOFF_MAX_S
+        else:
+            delay = BACKOFF_BASE_S * (2 ** self.failures)
         self.failures += 1
         return max(delay, self.floor)
 

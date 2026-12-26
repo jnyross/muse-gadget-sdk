@@ -117,6 +117,14 @@ def test_backoff_doubles_to_a_ceiling_and_honours_the_floor():
     assert backoff.next_delay() == 15
 
 
+def test_backoff_keeps_counting_after_a_long_outage():
+    backoff = Backoff(failures=1024, floor=15)
+    assert backoff.next_delay() == 60
+    assert backoff.failures == 1025
+    backoff.reset()
+    assert backoff.next_delay() == 2
+
+
 def refresh_with(service_kwargs, pairing, calls=1):
     """Run _maybe_refresh `calls` times on a Service built inside the loop (Python 3.9)."""
     async def scenario():
